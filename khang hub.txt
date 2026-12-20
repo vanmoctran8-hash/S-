@@ -1,0 +1,413 @@
+--[[
+    KHANGRBLOX HUB - Fixed Version
+    Made by Khangrblox
+]]
+
+-- Kiểm tra executor
+if not game then
+    return
+end
+
+-- Services
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+local RS = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local SG = game:GetService("StarterGui")
+
+-- Đợi nhân vật tải
+repeat wait() until LP.Character
+
+-- Config
+getgenv().K = {
+    FarmLv = false,
+    FarmBoss = false,
+    Raid = false,
+    ESPFruit = false,
+    ESPPlayer = false,
+    ESPBoss = false,
+    ESPFlower = false,
+    Speed = false,
+    SpdVal = 100,
+    Fly = false,
+    Noclip = false
+}
+
+-- Notify
+local function Notify(t, d)
+    pcall(function()
+        SG:SetCore("SendNotification", {
+            Title = "KHANGRBLOX",
+            Text = t,
+            Duration = d or 3
+        })
+    end)
+end
+
+-- ============================================================
+-- GUI ĐƠN GIẢN - CHẮC CHẠY
+-- ============================================================
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "KhangHub"
+GUI.Parent = LP:WaitForChild("PlayerGui")
+
+-- Frame chính
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 400, 0, 350)
+Main.Position = UDim2.new(0.5, -200, 0.5, -175)
+Main.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Main.Active = true
+Main.Draggable = true
+Main.Visible = true
+Main.Parent = GUI
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+Title.Text = "KHANGRBLOX HUB"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+Title.Parent = Main
+
+-- Nút đóng
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.new(0, 30, 0, 30)
+Close.Position = UDim2.new(1, -35, 0, 5)
+Close.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+Close.Text = "X"
+Close.TextColor3 = Color3.fromRGB(255, 255, 255)
+Close.Parent = Main
+
+Close.MouseButton1Click:Connect(function()
+    Main.Visible = false
+end)
+
+-- Content
+local Content = Instance.new("Frame")
+Content.Size = UDim2.new(1, -20, 1, -50)
+Content.Position = UDim2.new(0, 10, 0, 45)
+Content.BackgroundTransparency = 1
+Content.Parent = Main
+
+-- Hàm tạo toggle
+local function Toggle(parent, name, callback)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 180, 0, 35)
+    frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    frame.Parent = parent
+    
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0, 130, 0, 25)
+    label.Position = UDim2.new(0, 5, 0, 5)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 13
+    label.Parent = frame
+    
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 40, 0, 25)
+    btn.Position = UDim2.new(1, -45, 0, 5)
+    btn.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+    btn.Text = "OFF"
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 10
+    btn.Parent = frame
+    
+    local state = false
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        btn.BackgroundColor3 = state and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(100, 100, 100)
+        btn.Text = state and "ON" or "OFF"
+        callback(state)
+    end)
+end
+
+-- Tạo các toggle
+Toggle(Content, "Auto Farm Level", function(s) getgenv().K.FarmLv = s end)
+Toggle(Content, "Auto Farm Boss", function(s) getgenv().K.FarmBoss = s end)
+Toggle(Content, "Auto Raid", function(s) getgenv().K.Raid = s end)
+Toggle(Content, "ESP Fruits", function(s) getgenv().K.ESPFruit = s end)
+Toggle(Content, "ESP Players", function(s) getgenv().K.ESPPlayer = s end)
+Toggle(Content, "ESP Boss", function(s) getgenv().K.ESPBoss = s end)
+Toggle(Content, "ESP Flowers", function(s) getgenv().K.ESPFlower = s end)
+Toggle(Content, "Speed Hack", function(s) getgenv().K.Speed = s end)
+Toggle(Content, "Fly (F)", function(s) getgenv().K.Fly = s end)
+Toggle(Content, "Noclip", function(s) getgenv().K.Noclip = s end)
+
+-- ============================================================
+-- CORE FUNCTIONS
+-- ============================================================
+
+-- Tìm quái
+local function FindEnemy()
+    local char = LP.Character
+    if not char then return nil end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    
+    if workspace:FindFirstChild("Enemies") then
+        for _, enemy in ipairs(workspace.Enemies:GetChildren()) do
+            if enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
+                return enemy
+            end
+        end
+    end
+    return nil
+end
+
+-- Tìm boss
+local function FindBoss()
+    for _, v in ipairs(workspace:GetChildren()) do
+        if v:IsA("Model") and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+            if string.find(v.Name:lower(), "boss") then
+                return v
+            end
+        end
+    end
+    return nil
+end
+
+-- Teleport
+local function TP(cframe)
+    local char = LP.Character
+    if char and char:FindFirstChild("HumanoidRootPart") then
+        char.HumanoidRootPart.CFrame = cframe * CFrame.new(0, 5, 0)
+    end
+end
+
+-- Trang bị vũ khí
+local function EquipWeapon()
+    local char = LP.Character
+    if not char then return end
+    
+    -- Nếu chưa có vũ khí trong tay
+    if not char:FindFirstChildOfClass("Tool") then
+        local backpack = LP.Backpack
+        if backpack then
+            for _, tool in ipairs(backpack:GetChildren()) do
+                if tool:IsA("Tool") then
+                    tool.Parent = char
+                    break
+                end
+            end
+        end
+    end
+end
+
+-- Tấn công
+local function Attack(target)
+    if not target then return end
+    
+    EquipWeapon()
+    
+    local char = LP.Character
+    if char then
+        local tool = char:FindFirstChildOfClass("Tool")
+        if tool then
+            tool:Activate()
+        end
+    end
+end
+
+-- ============================================================
+-- AUTO FARM LEVEL
+-- ============================================================
+spawn(function()
+    while wait(0.5) do
+        pcall(function()
+            if getgenv().K.FarmLv then
+                local enemy = FindEnemy()
+                if enemy then
+                    TP(enemy.HumanoidRootPart.CFrame)
+                    Attack(enemy)
+                end
+            end
+        end)
+    end
+end)
+
+-- ============================================================
+-- AUTO FARM BOSS
+-- ============================================================
+spawn(function()
+    while wait(0.5) do
+        pcall(function()
+            if getgenv().K.FarmBoss then
+                local boss = FindBoss()
+                if boss then
+                    TP(boss.HumanoidRootPart.CFrame)
+                    Attack(boss)
+                end
+            end
+        end)
+    end
+end)
+
+-- ============================================================
+-- ESP SYSTEM
+-- ============================================================
+local ESPs = {}
+
+local function MakeESP(inst, color, text)
+    if ESPs[inst] then return end
+    
+    local bill = Instance.new("BillboardGui")
+    bill.Size = UDim2.new(0, 150, 0, 40)
+    bill.AlwaysOnTop = true
+    bill.Adornee = inst
+    
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, 0, 1, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = text
+    lbl.TextColor3 = color
+    lbl.TextStrokeTransparency = 0
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextSize = 14
+    lbl.Parent = bill
+    
+    bill.Parent = inst
+    ESPs[inst] = bill
+end
+
+-- ESP Loop
+spawn(function()
+    while wait(1) do
+        pcall(function()
+            -- Fruits
+            if getgenv().K.ESPFruit then
+                for _, v in ipairs(workspace:GetChildren()) do
+                    if v:IsA("Tool") and string.find(v.Name:lower(), "fruit") then
+                        MakeESP(v, Color3.fromRGB(255, 0, 255), "🍎")
+                    end
+                end
+            end
+            
+            -- Players
+            if getgenv().K.ESPPlayer then
+                for _, player in ipairs(Players:GetPlayers()) do
+                    if player ~= LP and player.Character then
+                        local root = player.Character:FindFirstChild("HumanoidRootPart")
+                        if root then
+                            MakeESP(root, Color3.fromRGB(255, 0, 0), player.Name)
+                        end
+                    end
+                end
+            end
+            
+            -- Boss
+            if getgenv().K.ESPBoss then
+                for _, v in ipairs(workspace:GetChildren()) do
+                    if v:IsA("Model") and string.find(v.Name:lower(), "boss") then
+                        MakeESP(v, Color3.fromRGB(255, 128, 0), "👹")
+                    end
+                end
+            end
+            
+            -- Flowers
+            if getgenv().K.ESPFlower then
+                for _, v in ipairs(workspace:GetChildren()) do
+                    if v:IsA("Model") and string.find(v.Name:lower(), "flower") then
+                        MakeESP(v, Color3.fromRGB(0, 255, 0), "🌸")
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+-- ============================================================
+-- SPEED HACK
+-- ============================================================
+spawn(function()
+    while wait(0.1) do
+        pcall(function()
+            local char = LP.Character
+            if char then
+                local hum = char:FindFirstChild("Humanoid")
+                if hum then
+                    hum.WalkSpeed = getgenv().K.Speed and 100 or 16
+                end
+            end
+        end)
+    end
+end)
+
+-- ============================================================
+-- FLY
+-- ============================================================
+local flying = false
+local flyConn
+
+local function ToggleFly()
+    flying = not flying
+    local char = LP.Character
+    if not char then return end
+    
+    local hum = char:FindFirstChild("Humanoid")
+    local root = char:FindFirstChild("HumanoidRootPart")
+    
+    if flying and hum and root then
+        hum:ChangeState(Enum.HumanoidStateType.Flying)
+        flyConn = RS.RenderStepped:Connect(function()
+            local cam = workspace.CurrentCamera
+            local dir = Vector3.new()
+            
+            if UIS:IsKeyDown(Enum.KeyCode.W) then dir = dir + cam.CFrame.LookVector end
+            if UIS:IsKeyDown(Enum.KeyCode.S) then dir = dir - cam.CFrame.LookVector end
+            if UIS:IsKeyDown(Enum.KeyCode.A) then dir = dir - cam.CFrame.RightVector end
+            if UIS:IsKeyDown(Enum.KeyCode.D) then dir = dir + cam.CFrame.RightVector end
+            if UIS:IsKeyDown(Enum.KeyCode.Space) then dir = dir + Vector3.new(0, 1, 0) end
+            if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then dir = dir - Vector3.new(0, 1, 0) end
+            
+            root.Velocity = dir.Magnitude > 0 and dir.Unit * 100 or Vector3.new(0, -5, 0)
+        end)
+    else
+        if flyConn then flyConn:Disconnect() flyConn = nil end
+        if hum then hum:ChangeState(Enum.HumanoidStateType.Running) end
+    end
+end
+
+-- ============================================================
+-- NOCLIP
+-- ============================================================
+spawn(function()
+    while wait(0.1) do
+        pcall(function()
+            if getgenv().K.Noclip then
+                local char = LP.Character
+                if char then
+                    for _, part in ipairs(char:GetDescendants()) do
+                        if part:IsA("BasePart") then
+                            part.CanCollide = false
+                        end
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+-- ============================================================
+-- HOTKEYS
+-- ============================================================
+UIS.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.F then
+        ToggleFly()
+    elseif input.KeyCode == Enum.KeyCode.V then
+        getgenv().K.Speed = not getgenv().K.Speed
+    elseif input.KeyCode == Enum.KeyCode.K then
+        getgenv().K.FarmLv = not getgenv().K.FarmLv
+    end
+end)
+
+-- ============================================================
+-- CHẠY THÀNH CÔNG
+-- ============================================================
+Notify("KHANGRBLOX HUB", "Script đã chạy thành công!", 5)
+Notify("Phím tắt", "F: Fly | V: Speed | K: Auto Farm", 3)
